@@ -3,8 +3,7 @@ from repositories.user_repository import UserRepository
 from repositories.invoice_repository import InvoiceRepository
 from jwt_manager import JWTManager
 from db import DbManager
-
-
+from utils.decorator import auth_user
 
 db_manager = DbManager()
 db_manager.create_tables()
@@ -60,16 +59,8 @@ def login():
 
 
 @user_bp.route("/me")
-def me():
-    token = request.headers.get("Authorization")
-    if token is None:
-        return jsonify(error="Missing Authorization header"), 401
-
-    token = token.replace("Bearer ", "")
-    decoded = jwt_manager.decode_token(token, "access")
-    if decoded is None:
-        return jsonify(error="Invalid or expired access token"), 401
-
+@auth_user
+def me(decoded):
     user = user_repository.get_by_id(decoded["id"])
     if user is None:
         return jsonify(error="User not found"), 404
@@ -78,10 +69,10 @@ def me():
 
 
 @user_bp.route("/invoices")
-def get_invoices():
-    data = request.get_json()
+@auth_user
+def get_invoices(decoded):
     
-    user_id = data.get("user_id")
+    user_id = decoded["id"]
     
     if not user_id:
         return jsonify(error="User id is required"), 400

@@ -69,3 +69,4 @@ class FruitRepository:
             fruit = session.scalars(query).first()
             return fruit
 
+

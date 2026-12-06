@@ -1,8 +1,9 @@
 from flask import Blueprint, request, jsonify
+from models import Fruit
 from repositories.fruit_repository import FruitRepository
 from jwt_manager import JWTManager
 from db import DbManager
-
+from utils.decorator import auth_user
 
 db_manager = DbManager()
 
@@ -15,8 +16,9 @@ fruit_repository = FruitRepository(engine)
 jwt_manager = JWTManager()
 
 
-@fruit_bp.route("/insert",methods=["POST"])
-def insert_fruit():
+@fruit_bp.route("/fruits",methods=["POST"])
+@auth_user
+def insert_fruit(decoded):
     data = request.get_json()
     
     name = data.get("name")
@@ -37,8 +39,9 @@ def insert_fruit():
         "stock":new_fruit.stock,}), 201
 
 
-@fruit_bp.route("/delete", methods=["DELETE"])
-def delete_fruit():
+@fruit_bp.route("/fruit", methods=["DELETE"])
+@auth_user
+def delete_fruit(decoded):
     data =  request.get_json()
     
     fruit_id = data.get("id")
@@ -54,3 +57,4 @@ def delete_fruit():
         "price":fruit.price,
         "entry_date":fruit.entry_date,
         "stock":fruit.stock,}), 201
+

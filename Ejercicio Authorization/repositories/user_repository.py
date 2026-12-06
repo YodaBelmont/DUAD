@@ -1,6 +1,6 @@
 from sqlalchemy import select, update, delete
 from sqlalchemy.orm import Session
-from models import User, Invoices
+from models import User
 import hashlib
 
 class UserRepository:
@@ -40,11 +40,9 @@ class UserRepository:
             query = update(User).where(User.id == kwargs["id"])
             
             if "name" in kwargs:
-                query = query.values(user_id=kwargs["name"])
+                query = query.values(name=kwargs["name"])
             if "email" in kwargs:
-                query = query.values(brand=kwargs["email"])
-            if "role" in kwargs:
-                query = query.values(model=kwargs["role"])
+                query = query.values(email=kwargs["email"])
             
             session.execute(query)
             session.commit()

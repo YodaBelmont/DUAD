@@ -17,10 +17,10 @@ class User(Base):
     password: Mapped[str] = mapped_column(String(32))
     role: Mapped[str] = mapped_column(String(10), default="user")
     
-    invoices: Mapped[list["Invoices"]] = relationship(back_populates="user")
+    invoices: Mapped[list["Invoice"]] = relationship(back_populates="user")
 
 
-class Invoices(Base):
+class Invoice(Base):
     __tablename__ = "invoices"
     
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
@@ -30,7 +30,7 @@ class Invoices(Base):
     total: Mapped[int] = mapped_column()
     
     user: Mapped["User"] = relationship(back_populates="invoices")
-    invoice_details: Mapped[list["Invoice_details"]] = relationship(back_populates="invoice")
+    invoice_details: Mapped[list["InvoiceDetails"]] = relationship(back_populates="invoice")
 
 
 class Fruit(Base):
@@ -43,10 +43,10 @@ class Fruit(Base):
     entry_date: Mapped[date] = mapped_column(Date)
     stock: Mapped[int] = mapped_column(default=0)
     
-    invoice_details: Mapped[list["Invoice_details"]] = relationship(back_populates="fruit")
+    invoice_details: Mapped[list["InvoiceDetails"]] = relationship(back_populates="fruit")
 
 
-class Invoice_details(Base):
+class InvoiceDetails(Base):
     __tablename__ = "invoice_details"
     
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
@@ -57,4 +57,4 @@ class Invoice_details(Base):
     quantity: Mapped[int] = mapped_column()
     
     fruit: Mapped["Fruit"] = relationship(back_populates="invoice_details")
-    invoice: Mapped["Invoices"] = relationship(back_populates="invoice_details")
+    invoice: Mapped["Invoice"] = relationship(back_populates="invoice_details")
