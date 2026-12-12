@@ -27,8 +27,12 @@ class InvoiceRepository:
             new_invoice = Invoice(user_id= user_id, date= date.today(), total=total)
             session.add(new_invoice)
             session.commit()
-            session.refresh(new_invoice)
-        return new_invoice
+            return {
+                    "id": new_invoice.id,
+                    "user_id": new_invoice.user_id,
+                    "entry_date": new_invoice.date,
+                    "total": new_invoice.total
+                    }
 
 
     def edit_invoice(self, **kwargs):

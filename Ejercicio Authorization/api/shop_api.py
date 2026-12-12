@@ -32,15 +32,12 @@ def buy_product(decoded):
     total = invoice_details_repo.get_total(requested_item, requested_amount)
 
     if total is None:
-        return jsonify(error="No stock available"), 400
+        return jsonify(error="No stock available"), 404
 
     invoice = invoice_repository.new_invoice(decoded["id"],total)
+    invoice_details = invoice_details_repo.generate_detail(invoice.get("id"), requested_amount, requested_item)
 
-    return jsonify(invoice= {
-        "id":invoice.id,
-        "date":invoice.date,
-        "total":invoice.total,
-        "user_id":invoice.user_id}), 201
+    return jsonify(invoice, invoice_details), 201
 
 
 

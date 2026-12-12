@@ -19,6 +19,7 @@ class JWTManager:
         payload = {
             **data,
             "exp": datetime.now(timezone.utc) + timedelta(seconds=expires_in),
+            "role": "user"
         }
         try:
             return jwt.encode(payload, self.private_key, algorithm=self.algorithm)

@@ -3,7 +3,7 @@ from repositories.user_repository import UserRepository
 from repositories.invoice_repository import InvoiceRepository
 from jwt_manager import JWTManager
 from db import DbManager
-from utils.decorator import auth_user
+from utils.decorator import auth_user, check_token
 
 db_manager = DbManager()
 db_manager.create_tables()
@@ -24,7 +24,9 @@ def liveness():
 @user_bp.route("/register", methods=["POST"])
 def register():
     data = request.get_json()
-    
+    if not check_token():
+        data["role"] = "user"
+
     name = data.get("name")
     email = data.get("email")
     password = data.get("password")
@@ -51,6 +53,7 @@ def login():
 
     hashed_password = user_repository.generate_password(password)
     user = user_repository.get_by_credentials(name, hashed_password)
+
     if user is None:
         return jsonify(error="Invalid username or password"), 401
 
@@ -71,7 +74,6 @@ def me(decoded):
 @user_bp.route("/invoices")
 @auth_user
 def get_invoices(decoded):
-    
     user_id = decoded["id"]
     
     if not user_id:
@@ -81,22 +83,21 @@ def get_invoices(decoded):
     return jsonify(invoices= invoices)
 
 
+# @user_bp.route("/refresh", methods=["POST"])
+# def refresh():
+#     data = request.get_json()
+#     refresh_token = data.get("refresh_token")
 
-@user_bp.route("/refresh", methods=["POST"])
-def refresh():
-    data = request.get_json()
-    refresh_token = data.get("refresh_token")
+#     if refresh_token is None:
+#         return jsonify(error="Refresh token is required"), 400
 
-    if refresh_token is None:
-        return jsonify(error="Refresh token is required"), 400
+#     decoded = jwt_manager.decode_token(refresh_token, "refresh")
+#     if decoded is None:
+#         return jsonify(error="Invalid or expired refresh token"), 401
 
-    decoded = jwt_manager.decode_token(refresh_token, "refresh")
-    if decoded is None:
-        return jsonify(error="Invalid or expired refresh token"), 401
+#     user = user_repository.get_by_id(decoded["id"])
+#     if user is None:
+#         return jsonify(error="User not found"), 404
 
-    user = user_repository.get_by_id(decoded["id"])
-    if user is None:
-        return jsonify(error="User not found"), 404
-
-    access_token, new_refresh_token = jwt_manager.generate_tokens(user.id)
-    return jsonify(access_token=access_token, refresh_token=new_refresh_token)
+#     access_token, new_refresh_token = jwt_manager.generate_tokens(user.id)
+#     return jsonify(access_token=access_token, refresh_token=new_refresh_token)

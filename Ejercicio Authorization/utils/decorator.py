@@ -2,9 +2,11 @@ from functools import wraps
 from flask import request, jsonify
 from jwt_manager import JWTManager
 
+
 jwt_manager = JWTManager()
 
-def auth_user(func):
+
+def auth_token(func):
     @wraps(func)
     def wrapper(*args, **kwargs):
         token = request.headers.get("Authorization")
@@ -18,7 +20,26 @@ def auth_user(func):
         if decoded is None:
             return jsonify(error="Invalid or expired access token"), 401
         
-        result = func(*args, decoded=decoded, **kwargs)
-        
-        return result
+        return func(*args, decoded=decoded, **kwargs)
     return wrapper
+
+
+def auth_admin(func):
+    @wraps(func)
+    def wrapper(*args, **kwargs):
+        decoded = kwargs.get("decoded")
+
+        if decoded is None:
+            return jsonify(error="Invalid or expired access token"), 401
+        
+        if decoded.get("role") != "admin":
+            return jsonify(error="Access denied"), 403
+        
+        return func(*args, **kwargs)
+    return wrapper
+
+
+def check_token():
+    token = request.headers.get("Authorization")
+    if token is None:
+        return False

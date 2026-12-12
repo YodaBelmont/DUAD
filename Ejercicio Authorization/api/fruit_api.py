@@ -3,7 +3,7 @@ from models import Fruit
 from repositories.fruit_repository import FruitRepository
 from jwt_manager import JWTManager
 from db import DbManager
-from utils.decorator import auth_user
+from utils.decorator import auth_admin, auth_token
 
 db_manager = DbManager()
 
@@ -17,8 +17,10 @@ jwt_manager = JWTManager()
 
 
 @fruit_bp.route("/fruits",methods=["POST"])
-@auth_user
+@auth_token
+@auth_admin
 def insert_fruit(decoded):
+    
     data = request.get_json()
     
     name = data.get("name")
@@ -31,30 +33,39 @@ def insert_fruit(decoded):
     
     new_fruit = fruit_repository.insert_fruit(name, price, entry_date, stock)
     
-    return jsonify(new_register= {
-        "id":new_fruit.id,
-        "name":new_fruit.name,
-        "price":new_fruit.price,
-        "entry_date":new_fruit.entry_date,
-        "stock":new_fruit.stock,}), 201
+    return jsonify(new_register= new_fruit), 201
 
 
-@fruit_bp.route("/fruit", methods=["DELETE"])
-@auth_user
-def delete_fruit(decoded):
-    data =  request.get_json()
+@fruit_bp.route("/fruits/<int:fruit_id>", methods=["DELETE"])
+@auth_token
+@auth_admin
+def delete_fruit(decoded, fruit_id):
+    deleted_fruit = fruit_repository.delete_fruit(fruit_id)
+
+    if deleted_fruit is None:
+        return jsonify(error="Fruit not found"), 404
+
+    return jsonify(deleted_fruit= deleted_fruit), 200
+
+
+@fruit_bp.route("/fruits")
+@auth_token
+@auth_admin
+def get_fruits(decoded):
+    fruits = fruit_repository.get_fruits()
+    return jsonify(fruits= fruits), 200
+
+
+@fruit_bp.route("/fruits/", methods=["PATCH"])
+@auth_token
+@auth_admin
+def edit_fruit(decoded):
+    data = request.get_json()
     
     fruit_id = data.get("id")
     
-    if not fruit_id:
-        return jsonify(error="Missing required fields"), 400
-    fruit = fruit_repository.get_by_id(fruit_id)
-    fruit_repository.delete_fruit(fruit_id)
+    if fruit_id is None:
+        return jsonify(error="Missing fruit id value"), 400
     
-    return jsonify(deleted_fruit= {
-        "id":fruit.id,
-        "name":fruit.name,
-        "price":fruit.price,
-        "entry_date":fruit.entry_date,
-        "stock":fruit.stock,}), 201
-
+    fruit = fruit_repository.edit_fruit(**data)
+    return jsonify(fruit), 200

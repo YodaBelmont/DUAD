@@ -12,17 +12,28 @@ class FruitRepository:
             fruit = Fruit(name=name, price=price, entry_date=entry_date, stock=stock)
             session.add(fruit)
             session.commit()
-            session.refresh(fruit)
-        return fruit
+            return {
+                "fruit":{
+                    "id": fruit.id,
+                    "name": fruit.name,
+                    "entry_date": fruit.entry_date,
+                    "price": fruit.price,
+                    "stock": fruit.stock
+                    }}
 
 
-    def get_all_fruits(self):
+    def get_fruits(self):
         with Session(self.engine) as session:
             query = select(Fruit)
-            
             fruits = session.scalars(query).all()
-            for fruit in fruits:
-                print(fruit.id, fruit.name, fruit.price, fruit.entry_date, fruit.stock)
+            return [{
+                    "id": fruit.id,
+                    "name": fruit.name,
+                    "entry_date": fruit.entry_date,
+                    "price": fruit.price,
+                    "stock": fruit.stock
+                }
+                for fruit in fruits]
 
 
     def edit_fruit(self, **kwargs):
@@ -49,6 +60,14 @@ class FruitRepository:
             
             session.execute(query)
             session.commit()
+            return {
+                "fruit":{
+                    "id": fruit.id,
+                    "name": fruit.name,
+                    "entry_date": fruit.entry_date,
+                    "price": fruit.price,
+                    "stock": fruit.stock
+                    }}
 
 
     def delete_fruit(self, fruit_id):
@@ -56,17 +75,30 @@ class FruitRepository:
             
             fruit = session.get(Fruit, fruit_id)
             
-            if not fruit:
+            if fruit is None:
                 raise Exception("Fruit not found")
             
-            query = delete(Fruit).where(Fruit.id == fruit_id)
-            session.execute(query)
+            session.delete(fruit)
             session.commit()
+            return {
+                "fruit":{
+                    "id": fruit.id,
+                    "name": fruit.name,
+                    "entry_date": fruit.entry_date,
+                    "price": fruit.price,
+                    "stock": fruit.stock
+                    }}
 
     def get_by_id(self, fruit_id):
         with Session(self.engine) as session:
-            query = select(Fruit).where(Fruit.id==fruit_id)
-            fruit = session.scalars(query).first()
-            return fruit
+            fruit = session.get(Fruit, fruit_id)
+            return {
+                "fruit":{
+                    "id": fruit.id,
+                    "name": fruit.name,
+                    "entry_date": fruit.entry_date,
+                    "price": fruit.price,
+                    "stock": fruit.stock
+                    }}
 
 
