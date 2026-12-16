@@ -42,4 +42,9 @@ def auth_admin(func):
 def check_token():
     token = request.headers.get("Authorization")
     if token is None:
-        return False
+        return "user"
+    
+    token = token.replace("Bearer ", "")
+    decoded = jwt_manager.decode_token(token, "access")
+    role = decoded.get("role")
+    return role

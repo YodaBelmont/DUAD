@@ -3,7 +3,7 @@ from repositories.user_repository import UserRepository
 from repositories.invoice_repository import InvoiceRepository
 from jwt_manager import JWTManager
 from db import DbManager
-from utils.decorator import auth_user, check_token
+from utils.decorator import auth_token, check_token
 
 db_manager = DbManager()
 db_manager.create_tables()
@@ -24,20 +24,18 @@ def liveness():
 @user_bp.route("/register", methods=["POST"])
 def register():
     data = request.get_json()
-    if not check_token():
-        data["role"] = "user"
 
     name = data.get("name")
     email = data.get("email")
     password = data.get("password")
-    role = data.get("role")
+    role = check_token()
     
     if name is None or password is None or email is None:
         return jsonify(error="Missing required fields"), 400
 
     hashed_password = user_repository.generate_password(password)
     new_user = user_repository.create_user(name, email, hashed_password, role)
-    access_token, refresh_token = jwt_manager.generate_tokens(new_user.id)
+    access_token, refresh_token = jwt_manager.generate_tokens(new_user.id, new_user.role)
 
     return jsonify(access_token=access_token, refresh_token=refresh_token), 201
 
@@ -57,12 +55,12 @@ def login():
     if user is None:
         return jsonify(error="Invalid username or password"), 401
 
-    access_token, refresh_token = jwt_manager.generate_tokens(user.id)
-    return jsonify(access_token=access_token, refresh_token=refresh_token)
+    access_token, refresh_token = jwt_manager.generate_tokens(user.id, user.role)
+    return jsonify(access_token=access_token, refresh_token=refresh_token), 200
 
 
 @user_bp.route("/me")
-@auth_user
+@auth_token
 def me(decoded):
     user = user_repository.get_by_id(decoded["id"])
     if user is None:
@@ -72,7 +70,7 @@ def me(decoded):
 
 
 @user_bp.route("/invoices")
-@auth_user
+@auth_token
 def get_invoices(decoded):
     user_id = decoded["id"]
     

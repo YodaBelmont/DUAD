@@ -39,9 +39,6 @@ class FruitRepository:
     def edit_fruit(self, **kwargs):
         with Session(self.engine) as session:
             
-            if "id" not in kwargs:
-                raise Exception("You must provide fruit id value")
-            
             fruit = session.get(Fruit, kwargs["id"])
             
             if not fruit:
@@ -92,6 +89,10 @@ class FruitRepository:
     def get_by_id(self, fruit_id):
         with Session(self.engine) as session:
             fruit = session.get(Fruit, fruit_id)
+            
+            if fruit is None:
+                raise Exception("Fruit not found")
+            
             return {
                 "fruit":{
                     "id": fruit.id,

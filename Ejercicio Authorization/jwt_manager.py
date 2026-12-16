@@ -18,8 +18,7 @@ class JWTManager:
     def encode(self, data, expires_in):
         payload = {
             **data,
-            "exp": datetime.now(timezone.utc) + timedelta(seconds=expires_in),
-            "role": "user"
+            "exp": datetime.now(timezone.utc) + timedelta(seconds=expires_in)
         }
         try:
             return jwt.encode(payload, self.private_key, algorithm=self.algorithm)
@@ -36,8 +35,8 @@ class JWTManager:
             return None
 
 
-    def generate_tokens(self, user_id):
-        access_token = self.encode({"id": user_id, "type": "access"}, self.access_expiration)
+    def generate_tokens(self, user_id, role):
+        access_token = self.encode({"id": user_id, "role": role, "type": "access"}, self.access_expiration)
         refresh_token = self.encode({"id": user_id, "type": "refresh"}, self.refresh_expiration)
         return access_token, refresh_token
 

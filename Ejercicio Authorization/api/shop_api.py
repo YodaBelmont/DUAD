@@ -4,7 +4,7 @@ from repositories.invoice_details_repository import InvoiceDetailsRepository
 from repositories.invoice_repository import InvoiceRepository
 from jwt_manager import JWTManager
 from db import DbManager
-from utils.decorator import auth_user
+from utils.decorator import auth_token
 
 
 db_manager = DbManager()
@@ -20,7 +20,7 @@ invoice_repository = InvoiceRepository(engine)
 jwt_manager = JWTManager()
 
 @shop_bp.route("/buy", methods=["POST"])
-@auth_user
+@auth_token
 def buy_product(decoded):
     data = request.get_json()
     requested_item = data.get("item_id")
@@ -34,10 +34,9 @@ def buy_product(decoded):
     if total is None:
         return jsonify(error="No stock available"), 404
 
-    invoice = invoice_repository.new_invoice(decoded["id"],total)
-    invoice_details = invoice_details_repo.generate_detail(invoice.get("id"), requested_amount, requested_item)
+    invoice_details = invoice_details_repo.generate_detail(requested_amount, requested_item, decoded["id"], total)
 
-    return jsonify(invoice, invoice_details), 201
+    return jsonify(invoice_details), 201
 
 
 

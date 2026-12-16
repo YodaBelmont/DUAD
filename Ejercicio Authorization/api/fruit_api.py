@@ -40,12 +40,11 @@ def insert_fruit(decoded):
 @auth_token
 @auth_admin
 def delete_fruit(decoded, fruit_id):
-    deleted_fruit = fruit_repository.delete_fruit(fruit_id)
-
-    if deleted_fruit is None:
-        return jsonify(error="Fruit not found"), 404
-
-    return jsonify(deleted_fruit= deleted_fruit), 200
+    try:
+        deleted_fruit = fruit_repository.delete_fruit(fruit_id)
+        return jsonify(deleted_fruit= deleted_fruit), 200
+    except Exception as error:
+        return jsonify(error= str(error)), 404
 
 
 @fruit_bp.route("/fruits")
@@ -56,16 +55,24 @@ def get_fruits(decoded):
     return jsonify(fruits= fruits), 200
 
 
-@fruit_bp.route("/fruits/", methods=["PATCH"])
+@fruit_bp.route("/fruits/<int:fruit_id>")
 @auth_token
 @auth_admin
-def edit_fruit(decoded):
+def get_by_id(decoded, fruit_id):
+    try:
+        fruit = fruit_repository.get_by_id(fruit_id)
+        return jsonify(fruit= fruit), 200
+    except Exception as error:
+        return jsonify(error=str(error))
+
+
+@fruit_bp.route("/fruits/<int:fruit_id>", methods=["PATCH"])
+@auth_token
+@auth_admin
+def edit_fruit(decoded, fruit_id):
     data = request.get_json()
-    
-    fruit_id = data.get("id")
-    
-    if fruit_id is None:
-        return jsonify(error="Missing fruit id value"), 400
-    
-    fruit = fruit_repository.edit_fruit(**data)
-    return jsonify(fruit), 200
+    try:
+        fruit = fruit_repository.edit_fruit(id=fruit_id, **data)
+        return jsonify(fruit), 200
+    except Exception as error:
+        return jsonify(error=str(error)), 404
