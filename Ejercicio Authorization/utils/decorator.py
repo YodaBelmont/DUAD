@@ -43,8 +43,12 @@ def check_token():
     token = request.headers.get("Authorization")
     if token is None:
         return "user"
-    
+
     token = token.replace("Bearer ", "")
     decoded = jwt_manager.decode_token(token, "access")
+
+    if decoded is None:
+        return jsonify(error="Invalid or expired access token"), 401
+
     role = decoded.get("role")
     return role

@@ -91,15 +91,8 @@ class FruitRepository:
             fruit = session.get(Fruit, fruit_id)
             
             if fruit is None:
-                raise Exception("Fruit not found")
+                return None
             
-            return {
-                "fruit":{
-                    "id": fruit.id,
-                    "name": fruit.name,
-                    "entry_date": fruit.entry_date,
-                    "price": fruit.price,
-                    "stock": fruit.stock
-                    }}
+            return fruit
 
 

@@ -1,3 +1,4 @@
+from sqlalchemy.exc import IntegrityError
 from flask import Blueprint, request, jsonify
 from models import Fruit
 from repositories.fruit_repository import FruitRepository
@@ -41,10 +42,17 @@ def insert_fruit(decoded):
 @auth_admin
 def delete_fruit(decoded, fruit_id):
     try:
-        deleted_fruit = fruit_repository.delete_fruit(fruit_id)
-        return jsonify(deleted_fruit= deleted_fruit), 200
-    except Exception as error:
-        return jsonify(error= str(error)), 404
+        fruit = fruit_repository.get_by_id(fruit_id)
+        
+        if fruit is None:
+            return jsonify(error="Fruit not found"), 404
+        
+        fruit_repository.delete_fruit(fruit_id)
+        return jsonify(message="Fruit deleted"), 200
+    except IntegrityError:
+        return jsonify(error= "Cannot delete fruit due to related records"), 409
+    except Exception:
+        return jsonify(error="Internal server error"), 500
 
 
 @fruit_bp.route("/fruits")
@@ -63,7 +71,7 @@ def get_by_id(decoded, fruit_id):
         fruit = fruit_repository.get_by_id(fruit_id)
         return jsonify(fruit= fruit), 200
     except Exception as error:
-        return jsonify(error=str(error))
+        return jsonify(error=str(error)), 404 
 
 
 @fruit_bp.route("/fruits/<int:fruit_id>", methods=["PATCH"])

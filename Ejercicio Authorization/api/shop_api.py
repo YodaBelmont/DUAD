@@ -26,6 +26,9 @@ def buy_product(decoded):
     requested_item = data.get("item_id")
     requested_amount = data.get("amount")
 
+    if type(requested_amount) is not int or requested_amount <= 0:
+        return jsonify(error="Invalid amount value"), 400
+
     if not requested_amount or not requested_item:
         return jsonify(error="Missing required fields"), 400
 

@@ -28,13 +28,20 @@ def register():
     name = data.get("name")
     email = data.get("email")
     password = data.get("password")
-    role = check_token()
-    
+
+    if check_token() == "user":
+        new_user_role = "user"
+    else:
+        new_user_role = data.get("role")
+
     if name is None or password is None or email is None:
         return jsonify(error="Missing required fields"), 400
 
+    if new_user_role != "user" and new_user_role != "admin":
+        return jsonify(error="Invalid role"), 400
+
     hashed_password = user_repository.generate_password(password)
-    new_user = user_repository.create_user(name, email, hashed_password, role)
+    new_user = user_repository.create_user(name, email, hashed_password, new_user_role)
     access_token, refresh_token = jwt_manager.generate_tokens(new_user.id, new_user.role)
 
     return jsonify(access_token=access_token, refresh_token=refresh_token), 201
