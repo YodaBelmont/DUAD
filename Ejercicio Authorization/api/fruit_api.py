@@ -1,4 +1,4 @@
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from flask import Blueprint, request, jsonify
 from models import Fruit
 from repositories.fruit_repository import FruitRepository
@@ -79,8 +79,15 @@ def get_by_id(decoded, fruit_id):
 @auth_admin
 def edit_fruit(decoded, fruit_id):
     data = request.get_json()
+    if "price" in data:
+        if type(data["price"]) is not int or data["price"] <= 0:
+            return jsonify(error="Invalid price"), 400
     try:
         fruit = fruit_repository.edit_fruit(id=fruit_id, **data)
+        
+        if fruit is None:
+            return jsonify(error="Fruit not found"), 404
+        
         return jsonify(fruit), 200
-    except Exception as error:
-        return jsonify(error=str(error)), 404
+    except SQLAlchemyError:
+        return jsonify(error="Internal Server Error"), 500

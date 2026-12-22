@@ -41,8 +41,8 @@ class FruitRepository:
             
             fruit = session.get(Fruit, kwargs["id"])
             
-            if not fruit:
-                raise Exception("Fruit not found")
+            if fruit is None:
+                return None
             
             query = update(Fruit).where(Fruit.id == kwargs["id"])
             
@@ -93,6 +93,10 @@ class FruitRepository:
             if fruit is None:
                 return None
             
-            return fruit
+            return {"id": fruit.id,
+                    "name": fruit.name,
+                    "entry_date": fruit.entry_date,
+                    "price": fruit.price,
+                    "stock": fruit.stock}
 
 

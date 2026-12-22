@@ -28,16 +28,19 @@ def register():
     name = data.get("name")
     email = data.get("email")
     password = data.get("password")
+    new_user_role = check_token()
 
-    if check_token() == "user":
+    if new_user_role == "user":
         new_user_role = "user"
-    else:
+    elif new_user_role == "admin":
         new_user_role = data.get("role")
+    else:
+        return new_user_role
 
     if name is None or password is None or email is None:
         return jsonify(error="Missing required fields"), 400
 
-    if new_user_role != "user" and new_user_role != "admin":
+    if new_user_role not in ("user", "admin"):
         return jsonify(error="Invalid role"), 400
 
     hashed_password = user_repository.generate_password(password)
