@@ -69,9 +69,13 @@ def get_fruits(decoded):
 def get_by_id(decoded, fruit_id):
     try:
         fruit = fruit_repository.get_by_id(fruit_id)
+        
+        if fruit is None:
+            return jsonify(error="Fruit not found"), 404
         return jsonify(fruit= fruit), 200
     except Exception as error:
-        return jsonify(error=str(error)), 404 
+        print(error)
+        return jsonify(error="Internal Server Error"), 500 
 
 
 @fruit_bp.route("/fruits/<int:fruit_id>", methods=["PATCH"])
