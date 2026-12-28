@@ -12,14 +12,14 @@ class FruitRepository:
             fruit = Fruit(name=name, price=price, entry_date=entry_date, stock=stock)
             session.add(fruit)
             session.commit()
+            
             return {
-                "fruit":{
                     "id": fruit.id,
                     "name": fruit.name,
-                    "entry_date": fruit.entry_date,
+                    "entry_date": fruit.entry_date.isoformat(),
                     "price": fruit.price,
                     "stock": fruit.stock
-                    }}
+                    }
 
 
     def get_fruits(self):
@@ -58,13 +58,12 @@ class FruitRepository:
             session.execute(query)
             session.commit()
             return {
-                "fruit":{
                     "id": fruit.id,
                     "name": fruit.name,
                     "entry_date": fruit.entry_date,
                     "price": fruit.price,
                     "stock": fruit.stock
-                    }}
+                    }
 
 
     def delete_fruit(self, fruit_id):
@@ -78,13 +77,12 @@ class FruitRepository:
             session.delete(fruit)
             session.commit()
             return {
-                "fruit":{
                     "id": fruit.id,
                     "name": fruit.name,
                     "entry_date": fruit.entry_date,
                     "price": fruit.price,
                     "stock": fruit.stock
-                    }}
+                    }
 
     def get_by_id(self, fruit_id):
         with Session(self.engine) as session:

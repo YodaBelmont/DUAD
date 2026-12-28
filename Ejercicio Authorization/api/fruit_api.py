@@ -1,10 +1,11 @@
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from flask import Blueprint, request, jsonify
-from models import Fruit
+import json
 from repositories.fruit_repository import FruitRepository
 from jwt_manager import JWTManager
 from db import DbManager
 from utils.decorator import auth_admin, auth_token
+from cache.cache_manager import CacheManager
 
 db_manager = DbManager()
 
@@ -16,6 +17,7 @@ fruit_repository = FruitRepository(engine)
 
 jwt_manager = JWTManager()
 
+cache_manager =  CacheManager("macrocozy-view-growth-36686.db.redis.io", 10305, "oHJlhgsYNcrLoXZqy6QvS40BjAmE7Fwf")
 
 @fruit_bp.route("/fruits",methods=["POST"])
 @auth_token
@@ -33,6 +35,7 @@ def insert_fruit(decoded):
         return jsonify(error="Missing required fields"), 400
     
     new_fruit = fruit_repository.insert_fruit(name, price, entry_date, stock)
+    cache_manager.store_data(f"fruit: {new_fruit["id"]}", json.dumps(new_fruit))
     
     return jsonify(new_register= new_fruit), 201
 
@@ -47,7 +50,9 @@ def delete_fruit(decoded, fruit_id):
         if fruit is None:
             return jsonify(error="Fruit not found"), 404
         
-        fruit_repository.delete_fruit(fruit_id)
+        deleted_fruit = fruit_repository.delete_fruit(fruit_id)
+        cache_manager.delete_data(f"fruit: {deleted_fruit["id"]}")
+        
         return jsonify(message="Fruit deleted"), 200
     except IntegrityError:
         return jsonify(error= "Cannot delete fruit due to related records"), 409
@@ -59,8 +64,14 @@ def delete_fruit(decoded, fruit_id):
 @auth_token
 @auth_admin
 def get_fruits(decoded):
-    fruits = fruit_repository.get_fruits()
-    return jsonify(fruits= fruits), 200
+    data = cache_manager.get_with_pattern("fruit:")
+    if data is None:
+        fruits = fruit_repository.get_fruits()
+        print("showing fruits in db")
+        return jsonify(fruits), 200
+    else:
+        print("showing fruits in cache")
+        return jsonify(data), 200
 
 
 @fruit_bp.route("/fruits/<int:fruit_id>")
@@ -68,11 +79,14 @@ def get_fruits(decoded):
 @auth_admin
 def get_by_id(decoded, fruit_id):
     try:
-        fruit = fruit_repository.get_by_id(fruit_id)
+        fruit_from_cache = cache_manager.get_data(f"fruit: {fruit_id}")
         
+        if fruit_from_cache:
+            return jsonify(fruit= fruit_from_cache), 200
+        
+        fruit = fruit_repository.get_by_id(fruit_id)
         if fruit is None:
             return jsonify(error="Fruit not found"), 404
-        return jsonify(fruit= fruit), 200
     except Exception as error:
         print(error)
         return jsonify(error="Internal Server Error"), 500 
@@ -88,6 +102,7 @@ def edit_fruit(decoded, fruit_id):
             return jsonify(error="Invalid price"), 400
     try:
         fruit = fruit_repository.edit_fruit(id=fruit_id, **data)
+        cache_manager.store_data(f"fruit: {fruit["id"]}", json.dumps(fruit))
         
         if fruit is None:
             return jsonify(error="Fruit not found"), 404
