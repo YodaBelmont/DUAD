@@ -17,7 +17,7 @@ fruit_repository = FruitRepository(engine)
 
 jwt_manager = JWTManager()
 
-cache_manager =  CacheManager("macrocozy-view-growth-36686.db.redis.io", 10305, "oHJlhgsYNcrLoXZqy6QvS40BjAmE7Fwf")
+cache_manager =  CacheManager("PLACEHOLDER", 00000, "PLACEHOLDER")
 
 @fruit_bp.route("/fruits",methods=["POST"])
 @auth_token
