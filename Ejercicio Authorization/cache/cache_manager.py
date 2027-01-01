@@ -14,6 +14,7 @@ class CacheManager:
         if connection_status:
             print("Connection created successfully")
 
+
     def store_data(self, key, value, time_to_live=None):
         try:
             if time_to_live is None:
@@ -27,6 +28,14 @@ class CacheManager:
         except redis.RedisError as error:
             print(f"An error occurred while storing data in Redis: {error}")
 
+
+    def store_all_data(self, data):
+        counter = 1
+        for fruit in data:
+            self.store_data(f"fruit:{counter}", json.dumps(fruit))
+            counter += 1
+
+
     def check_key(self, key):
         try:
             key_exists = self.redis_client.exists(key)
@@ -35,14 +44,14 @@ class CacheManager:
                 ttl = self.redis_client.ttl(key)
                 if ttl:
                     print(f"Key '{key}' has a TTL of {ttl}.")
-
-                return True, ttl
+                return True
 
             print(f"Key '{key}' does not exist in Redis.")
-            return False, None
+            return False
         except redis.RedisError as error:
             print(f"An error occurred while checking a key in Redis: {error}")
-            return False, None
+            return False
+
 
     def get_data(self, key):
         try:
@@ -57,6 +66,7 @@ class CacheManager:
         except redis.RedisError as error:
             print(f"An error occurred while retrieving data from Redis: {error}")
 
+
     def delete_data(self, key):
         try:
             output = self.redis_client.delete(key)
@@ -70,6 +80,7 @@ class CacheManager:
             print(f"An error occurred while deleting data from Redis: {error}")
             return False
 
+
     # def delete_data_with_pattern(self, pattern):
     #     try:
     #         # Iterar sobre las claves que coinciden con el patrón
@@ -78,13 +89,14 @@ class CacheManager:
     #     except redis.RedisError as error:
     #         print(f"An error occurred while deleting data from Redis: {error}")	
     
+    
     def get_with_pattern(self, pattern):
         try:
             data = {}
             for key in self.redis_client.scan_iter(match=pattern):
                 value = self.get_data(key)
-                data["key"] = json.loads(value)
-            
+                if value is not None:
+                    data[key] = json.loads(value)
             return data
         except redis.RedisError as error:
-            print(f"An error occurred while retrieving data from Redis: {error}")	
+            print(f"An error occurred while retrieving data from Redis: {error}")

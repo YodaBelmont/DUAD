@@ -35,7 +35,8 @@ def insert_fruit(decoded):
         return jsonify(error="Missing required fields"), 400
     
     new_fruit = fruit_repository.insert_fruit(name, price, entry_date, stock)
-    cache_manager.store_data(f"fruit: {new_fruit["id"]}", json.dumps(new_fruit))
+    cache_manager.store_data(f"fruit:{new_fruit["id"]}", json.dumps(new_fruit))
+    cache_manager.delete_data("fruits:initialized")
     
     return jsonify(new_register= new_fruit), 201
 
@@ -51,7 +52,7 @@ def delete_fruit(decoded, fruit_id):
             return jsonify(error="Fruit not found"), 404
         
         deleted_fruit = fruit_repository.delete_fruit(fruit_id)
-        cache_manager.delete_data(f"fruit: {deleted_fruit["id"]}")
+        cache_manager.delete_data(f"fruit:{deleted_fruit["id"]}")
         
         return jsonify(message="Fruit deleted"), 200
     except IntegrityError:
@@ -64,14 +65,17 @@ def delete_fruit(decoded, fruit_id):
 @auth_token
 @auth_admin
 def get_fruits(decoded):
-    data = cache_manager.get_with_pattern("fruit:")
-    if data is None:
+    if cache_manager.check_key("fruits:initialized"):
+        data = cache_manager.get_with_pattern("fruit:*")
+        print("showing fruits in redis")
+        return jsonify(data), 200
+    else:
         fruits = fruit_repository.get_fruits()
+        print(fruits)
+        cache_manager.store_all_data(fruits)
+        cache_manager.store_data("fruits:initialized", 1)
         print("showing fruits in db")
         return jsonify(fruits), 200
-    else:
-        print("showing fruits in cache")
-        return jsonify(data), 200
 
 
 @fruit_bp.route("/fruits/<int:fruit_id>")
@@ -79,14 +83,19 @@ def get_fruits(decoded):
 @auth_admin
 def get_by_id(decoded, fruit_id):
     try:
-        fruit_from_cache = cache_manager.get_data(f"fruit: {fruit_id}")
+        fruit_from_cache = cache_manager.get_data(f"fruit:{fruit_id}")
         
-        if fruit_from_cache:
+        if fruit_from_cache is not None:
+            fruit_from_cache = json.loads(fruit_from_cache)
             return jsonify(fruit= fruit_from_cache), 200
         
         fruit = fruit_repository.get_by_id(fruit_id)
         if fruit is None:
             return jsonify(error="Fruit not found"), 404
+        
+        cache_manager.store_data(f"fruit:{fruit_id}", json.dumps(fruit))
+        
+        return jsonify(fruit=fruit), 200
     except Exception as error:
         print(error)
         return jsonify(error="Internal Server Error"), 500 
@@ -102,11 +111,10 @@ def edit_fruit(decoded, fruit_id):
             return jsonify(error="Invalid price"), 400
     try:
         fruit = fruit_repository.edit_fruit(id=fruit_id, **data)
-        cache_manager.store_data(f"fruit: {fruit["id"]}", json.dumps(fruit))
-        
         if fruit is None:
             return jsonify(error="Fruit not found"), 404
         
+        cache_manager.store_data(f"fruit:{fruit["id"]}", json.dumps(fruit))
         return jsonify(fruit), 200
     except SQLAlchemyError:
         return jsonify(error="Internal Server Error"), 500

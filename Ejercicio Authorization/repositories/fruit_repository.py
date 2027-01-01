@@ -2,6 +2,7 @@ from sqlalchemy import select, update, delete
 from sqlalchemy.orm import Session
 from models import Fruit
 
+
 class FruitRepository:
     def __init__(self, engine):
         self.engine = engine
@@ -29,7 +30,7 @@ class FruitRepository:
             return [{
                     "id": fruit.id,
                     "name": fruit.name,
-                    "entry_date": fruit.entry_date,
+                    "entry_date": fruit.entry_date.isoformat(),
                     "price": fruit.price,
                     "stock": fruit.stock
                 }
@@ -60,7 +61,7 @@ class FruitRepository:
             return {
                     "id": fruit.id,
                     "name": fruit.name,
-                    "entry_date": fruit.entry_date,
+                    "entry_date": fruit.entry_date.isoformat(),
                     "price": fruit.price,
                     "stock": fruit.stock
                     }
@@ -84,6 +85,7 @@ class FruitRepository:
                     "stock": fruit.stock
                     }
 
+
     def get_by_id(self, fruit_id):
         with Session(self.engine) as session:
             fruit = session.get(Fruit, fruit_id)
@@ -96,5 +98,3 @@ class FruitRepository:
                     "entry_date": fruit.entry_date,
                     "price": fruit.price,
                     "stock": fruit.stock}
-
-
