@@ -5,7 +5,8 @@ from repositories.invoice_repository import InvoiceRepository
 from jwt_manager import JWTManager
 from db import DbManager
 from utils.decorator import auth_token
-
+from cache.cache_manager import CacheManager
+cache_manager =  CacheManager("PLACEHOLDER", 00000, "PLACEHOLDER")
 
 db_manager = DbManager()
 
@@ -36,6 +37,8 @@ def buy_product(decoded):
 
     if total is None:
         return jsonify(error="No stock available"), 404
+    
+    cache_manager.delete_data(f"fruit:{requested_item}")
 
     invoice_details = invoice_details_repo.generate_detail(requested_amount, requested_item, decoded["id"], total)
 

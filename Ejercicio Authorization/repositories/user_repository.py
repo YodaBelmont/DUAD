@@ -67,11 +67,13 @@ class UserRepository:
             user = session.scalars(query).first()
             return user
 
+
     def get_by_id(self, user_id):
         with Session(self.engine) as session:
             query = select(User).where(User.id==user_id)
             user = session.scalars(query).first()
             return user
+
 
     def generate_password(self, password):
         hashed_password = hashlib.md5(password.encode()).hexdigest()
